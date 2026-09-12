@@ -29,6 +29,7 @@ export function GamePlayer({
   useEffect(() => {
     if (counted.current) return;
     counted.current = true;
+    if (localStorage.getItem("gamePortalToken")) return;
     fetch(`/api/games/${gameId}`, { method: "POST" }).catch(() => {});
   }, [gameId]);
 
