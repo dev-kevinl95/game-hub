@@ -5,6 +5,16 @@ import Image from "next/image";
 
 const FALLBACK = { w: 960, h: 600 };
 const RATIO = 16 / 9;
+const POLL_MS = 250;
+const NON_UNITY_GRACE_MS = 2500;
+const MAX_LOAD_MS = 45000;
+
+type UnityGameInstance = {
+  Module?: {
+    totalDependenciesDataURL?: number;
+    totalDependencies?: number;
+  };
+};
 
 export function GamePlayer({
   gameId,
@@ -18,6 +28,7 @@ export function GamePlayer({
   title: string;
 }) {
   const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState<number | null>(null);
   const [native, setNative] = useState(FALLBACK);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -25,6 +36,8 @@ export function GamePlayer({
   const counted = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const loadPollRef = useRef<number | null>(null);
+  const iframeLoadedAtRef = useRef(0);
 
   useEffect(() => {
     if (counted.current) return;
@@ -60,7 +73,7 @@ export function GamePlayer({
     const de = doc.documentElement;
     const nw = de.scrollWidth || de.clientWidth;
     const nh = de.scrollHeight || de.clientHeight;
-    if (nw > 0 && nh > 0) setNative({ w: nw, h: nh });
+    if (nw >= 50 && nh >= 50) setNative({ w: nw, h: nh });
   }, []);
 
   const applyScale = useCallback(() => {
@@ -77,18 +90,121 @@ export function GamePlayer({
     });
   }, [native.w, native.h]);
 
+  const finishLoading = useCallback(() => {
+    if (loadPollRef.current != null) {
+      self.clearInterval(loadPollRef.current);
+      loadPollRef.current = null;
+    }
+    setProgress(null);
+    setLoading(false);
+  }, []);
+
+  const startReadyDetection = useCallback(() => {
+    iframeLoadedAtRef.current = Date.now();
+    if (loadPollRef.current != null) {
+      self.clearInterval(loadPollRef.current);
+    }
+    loadPollRef.current = self.setInterval(() => {
+      const elapsed = Date.now() - iframeLoadedAtRef.current;
+      const win = iframeRef.current?.contentWindow as
+        | (Window & { gameInstance?: UnityGameInstance })
+        | null;
+      const gi = win?.gameInstance;
+
+      if (gi) {
+        const unityModule = gi.Module;
+        const remaining = unityModule?.totalDependenciesDataURL;
+        if (remaining != null) {
+          const total = unityModule?.totalDependencies ?? 0;
+          setProgress(
+            total > 0
+              ? Math.max(0, Math.min(99, Math.round(100 * (1 - remaining / total))))
+              : 99
+          );
+          if (remaining === 0) {
+            finishLoading();
+            return;
+          }
+        } else if (elapsed > NON_UNITY_GRACE_MS) {
+          finishLoading();
+          return;
+        }
+      } else if (elapsed > NON_UNITY_GRACE_MS) {
+        finishLoading();
+        return;
+      }
+
+      if (elapsed > MAX_LOAD_MS) {
+        finishLoading();
+      }
+    }, POLL_MS);
+  }, [finishLoading]);
+
+  useEffect(() => {
+    return () => {
+      if (loadPollRef.current != null) {
+        self.clearInterval(loadPollRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (loading) return;
-    const timers = [500, 1200].map((ms) => self.setTimeout(measureNative, ms));
-    return () => timers.forEach((t) => self.clearTimeout(t));
-  }, [loading, measureNative]);
+    let last: { w: number; h: number } | null = null;
+    let stable = 0;
+    const started = Date.now();
+    const timer = self.setInterval(() => {
+      const el = iframeRef.current?.contentDocument?.documentElement;
+      if (!el) return;
+      const nw = el.scrollWidth || el.clientWidth;
+      const nh = el.scrollHeight || el.clientHeight;
+      if (last && last.w === nw && last.h === nh) {
+        stable += 1;
+        if (stable >= 2 || Date.now() - started > 5000) {
+          self.clearInterval(timer);
+          return;
+        }
+      } else {
+        stable = 0;
+        last = { w: nw, h: nh };
+        if (nw >= 50 && nh >= 50) setNative({ w: nw, h: nh });
+      }
+      if (Date.now() - started > 5000) {
+        self.clearInterval(timer);
+      }
+    }, 300);
+    return () => self.clearInterval(timer);
+  }, [loading]);
 
   useEffect(() => {
     if (loading) return;
     applyScale();
-    self.addEventListener("resize", applyScale);
-    return () => self.removeEventListener("resize", applyScale);
+    const box = containerRef.current;
+    if (!box) return;
+    let raf = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(applyScale);
+    });
+    observer.observe(box);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
   }, [loading, native.w, native.h, applyScale]);
+
+  useEffect(() => {
+    if (loading) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") measureNative();
+    };
+    self.addEventListener("focus", measureNative);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      self.removeEventListener("focus", measureNative);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [loading, measureNative]);
 
   return (
     <div ref={containerRef} className="player">
@@ -112,7 +228,16 @@ export function GamePlayer({
           </p>
         </div>
       </div>
-      {loading && <div className="player-loading">Cargando juego...</div>}
+      {loading && (
+        <div className="player-loading">
+          <span className="spinner" aria-hidden="true" />
+          <p className="player-loading-text">Cargando juego...</p>
+          <p className="player-loading-title">{title}</p>
+          {progress != null && (
+            <span className="player-loading-progress">{progress}%</span>
+          )}
+        </div>
+      )}
       <iframe
         ref={iframeRef}
         src={playUrl}
@@ -120,7 +245,7 @@ export function GamePlayer({
         allow="fullscreen; autoplay"
         onLoad={() => {
           measureNative();
-          setLoading(false);
+          startReadyDetection();
         }}
         style={
           isFullscreen
