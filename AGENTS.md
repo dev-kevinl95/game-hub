@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Game Portal
 
-Portal de juegos HTML5 (Poki/CrazyGames clone): galería pública + panel admin. **Next.js 16 (App Router) + TypeScript + better-sqlite3 + JWT.** Código y README en español.
+Portal de juegos HTML5 (Poki/CrazyGames clone): galería pública + panel admin. **Next.js 16 (App Router) + TypeScript + Supabase + JWT.** Código y README en español.
 
 ## Comandos
 
@@ -24,18 +24,18 @@ Portal de juegos HTML5 (Poki/CrazyGames clone): galería pública + panel admin.
 
 ## Arquitectura
 
-- **No es monorepo.** `app/` = páginas/API routes, `lib/` = capa de datos, `public/games/` + `public/images/` = media subida, `data/games.db` = SQLite.
+- **No es monorepo.** `app/` = páginas/API routes, `lib/` = capa de datos, `components/` = componentes compartidos. `supabase/schema.sql` + `lib/migrations/*.sql` = esquema/helpers (ejecutados vía SQL Editor de Supabase).
 - Path alias `@/*` → raíz del repo.
-- **Capa de datos (`lib/db.ts`, `lib/games.ts`, `lib/storage.ts`) es solo servidor.** `better-sqlite3` está en `serverExternalPackages` (`next.config.ts`) y usar `fs`/`Database`/`adm-zip`. No importes estos módulos desde componentes client ("use client") — rompe el build.
-- Esquema SQLite se crea/auto-migra al importar `lib/db.ts` (tablas `categories`, `games`; categorías por defecto sembradas). No hay migraciones ni CLI de DB.
+- **Capa de datos (`lib/db.ts`, `lib/games.ts`, `lib/posts.ts`, `lib/storage.ts`) es solo servidor.** Usa `@supabase/supabase-js` con la **service role key** (data/DB y Storage se gestionan vía service role). `lib/storage.ts` usa `fs`/`adm-zip` solo para descomprimir zips en temp y subirlos a Supabase Storage. No importes estos módulos desde componentes client ("use client") — rompe el build.
+- Esquema en `supabase/schema.sql` (tablas `categories`, `games`, `posts`; función `increment_plays`, `sync_sequences`) y `site_settings` en `lib/migrations/003_site_settings.sql`. No hay migraciones automáticas ni CLI de DB: los SQL se ejecutan a mano en Supabase.
 - Autenticación admin = JWT (7 días) en `localStorage`; las rutas `/api/admin/*` exigen token válido (`verifyToken`).
 
 ## Datos y almacenamiento
 
-- `.env` **obligatorio** (se lee al importar `lib/auth.ts`): `JWT_SECRET` y `ADMIN_PASSWORD` desde `.env.example`. Fallará en arranque si faltan.
-- Subir juego = `.zip` con `index.html` en la raíz o en una única subcarpeta (exports de Unity/Construct/Godot). Se descomprime a `public/games/<uuid>/`. Las imágenes requieren JPG/PNG/WebP/GIF.
-- `/data/`, `/public/games/`, `/public/images/`, `.env` están gitignored. **No** incluyas la DB ni la media subida en commits.
-- Al borrar un juego, elimina su carpeta y sus imágenes (`removeGameFolder` / `removeGameImages`) — no solo el row.
+- `.env` **obligatorio** (se lee al importar `lib/auth.ts` / `lib/db.ts`): `JWT_SECRET`, `ADMIN_PASSWORD`, `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` desde `.env.example`. Fallará en arranque si faltan.
+- Subir juego = `.zip` con `index.html` en la raíz o en una única subcarpeta (exports de Unity/Construct/Godot). El cliente sube el zip vía URL firmada (`zips/`) y el server lo descomprime y sube a Supabase Storage **bucket `games/`**. Las imágenes requieren JPG/PNG/WebP/GIF (bucket `images/`); el video del hero va al bucket `site-media/`.
+- `.env` y la carpeta legacy `/data/` están gitignored. **No** incluyas la media de Supabase ni el `.env` en commits.
+- Al borrar un juego, elimina su carpeta y sus imágenes en Storage (`removeGameFolder` / `removeGameImages`) — no solo el row.
 
 ## Flujo del juego público
 
@@ -44,5 +44,5 @@ Portal de juegos HTML5 (Poki/CrazyGames clone): galería pública + panel admin.
 
 ## API
 
-- Públicas: `GET /api/games`, `GET /api/games/[id]`, `POST /api/games/[id]` (incrementar plays).
-- Admin (JWT): `POST /api/admin/login`, `POST /api/admin/games` (multipart), `PUT/DELETE /api/admin/games/[id]`, `GET/POST /api/admin/categories`.
+- Públicas: `GET /api/games`, `GET /api/games/[id]`, `POST /api/games/[id]` (incrementar plays), `GET /api/settings`, `GET /api/play/[folder]/[...file]` (proxy de assets con Content-Type correcto).
+- Admin (JWT): `POST /api/admin/login`, `POST /api/admin/uploads` (URL firmada para el zip), `POST /api/admin/games` (multipart), `PUT/DELETE /api/admin/games/[id]`, `GET/POST /api/admin/categories`, `GET/POST /api/admin/posts` + `PUT/DELETE /api/admin/posts/[id]`, `PUT /api/admin/settings` (hero: título, subtítulo y video — **no reescribir la lógica del video**).
