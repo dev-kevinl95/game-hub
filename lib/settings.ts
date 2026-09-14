@@ -22,7 +22,6 @@ export async function getSettings(): Promise<SiteSettings> {
     console.error("[settings] ERROR:", error.message, error.code);
     return { ...DEFAULTS };
   }
-  console.log("[settings] ROWS:", JSON.stringify(data));
   if (!data || data.length === 0) return { ...DEFAULTS };
 
   const map = new Map<string, string>();
