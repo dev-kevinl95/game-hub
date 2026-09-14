@@ -35,6 +35,7 @@ type Post = {
   content: string;
   excerpt: string;
   game_id: number | null;
+  featured: boolean;
   created_at: string;
 };
 
@@ -45,15 +46,20 @@ type EditingPost = {
   content: string;
   excerpt: string;
   gameId: string;
+  featured: boolean;
+};
+
+type HeroSettings = {
+  hero_title: string;
+  hero_subtitle: string;
+  hero_video_url: string;
 };
 
 const TOKEN_KEY = "gamePortalToken";
 
 export default function AdminPage() {
-  const [token, setToken] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem(TOKEN_KEY);
-  });
+  const [token, setToken] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
 
@@ -85,8 +91,18 @@ export default function AdminPage() {
   const [postContent, setPostContent] = useState("");
   const [postExcerpt, setPostExcerpt] = useState("");
   const [postGameId, setPostGameId] = useState("");
+  const [postFeatured, setPostFeatured] = useState(false);
   const [editingPost, setEditingPost] = useState<EditingPost | null>(null);
   const [showDeletePost, setShowDeletePost] = useState<Post | null>(null);
+
+  const [heroSettings, setHeroSettings] = useState<HeroSettings>({
+    hero_title: "",
+    hero_subtitle: "",
+    hero_video_url: "",
+  });
+  const [heroVideoFile, setHeroVideoFile] = useState<File | null>(null);
+  const [heroSaving, setHeroSaving] = useState(false);
+  const [heroRemoveVideo, setHeroRemoveVideo] = useState(false);
 
   const loadGames = useCallback(async () => {
     const res = await fetch("/api/games");
@@ -113,14 +129,28 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadHeroSettings = useCallback(async () => {
+    const res = await fetch("/api/settings");
+    if (res.ok) {
+      const data = await res.json();
+      setHeroSettings(data);
+    }
+  }, []);
+
+  useEffect(() => {
+    setToken(localStorage.getItem(TOKEN_KEY));
+    setHydrated(true);
+  }, []);
+
   useEffect(() => {
     if (token) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       loadGames();
       loadCategories();
       loadPosts(token);
+      loadHeroSettings();
     }
-  }, [token, loadGames, loadCategories, loadPosts]);
+  }, [token, loadGames, loadCategories, loadPosts, loadHeroSettings]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -141,6 +171,7 @@ export default function AdminPage() {
     loadGames();
     loadCategories();
     loadPosts(newToken);
+    loadHeroSettings();
   }
 
   function handleLogout() {
@@ -375,12 +406,50 @@ export default function AdminPage() {
     }
   }
 
+  async function handleSaveHero(e: React.FormEvent) {
+    e.preventDefault();
+    setHeroSaving(true);
+    setStatus(null);
+    setError(null);
+
+    try {
+      const form = new FormData();
+      form.append("hero_title", heroSettings.hero_title);
+      form.append("hero_subtitle", heroSettings.hero_subtitle);
+      if (heroVideoFile) form.append("hero_video", heroVideoFile);
+      if (heroRemoveVideo) form.append("remove_video", "true");
+
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error ?? "Error al guardar el hero");
+        return;
+      }
+
+      const data = await res.json();
+      setHeroSettings(data.settings);
+      setHeroVideoFile(null);
+      setHeroRemoveVideo(false);
+      setStatus("Hero guardado correctamente");
+    } catch {
+      setError("Error de red al guardar el hero");
+    } finally {
+      setHeroSaving(false);
+    }
+  }
+
   function resetPostForm() {
     setPostSlug("");
     setPostTitle("");
     setPostContent("");
     setPostExcerpt("");
     setPostGameId("");
+    setPostFeatured(false);
     setEditingPost(null);
   }
 
@@ -408,6 +477,7 @@ export default function AdminPage() {
         content: postContent,
         excerpt: postExcerpt.trim(),
         game_id: parseGameId(postGameId),
+        featured: postFeatured,
       }),
     });
 
@@ -430,6 +500,7 @@ export default function AdminPage() {
       content: post.content,
       excerpt: post.excerpt,
       gameId: post.game_id != null ? String(post.game_id) : "",
+      featured: post.featured ?? false,
     });
     setStatus(null);
     setError(null);
@@ -455,6 +526,7 @@ export default function AdminPage() {
         content: editingPost.content,
         excerpt: editingPost.excerpt.trim(),
         game_id: parseGameId(editingPost.gameId),
+        featured: editingPost.featured,
       }),
     });
 
@@ -481,6 +553,8 @@ export default function AdminPage() {
       loadPosts(token!);
     }
   }
+
+  if (!hydrated) return null;
 
   if (!token) {
     return (
@@ -714,6 +788,84 @@ export default function AdminPage() {
       </div>
 
       <div className="section-card">
+        <h2 className="section-title">Hero Banner</h2>
+        <form onSubmit={handleSaveHero}>
+          <div className="form-grid-2">
+            <div className="form-field">
+              <label className="form-label">Título del hero</label>
+              <input
+                value={heroSettings.hero_title}
+                onChange={(e) =>
+                  setHeroSettings({ ...heroSettings, hero_title: e.target.value })
+                }
+                className="text-input"
+              />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Subtítulo del hero</label>
+              <input
+                value={heroSettings.hero_subtitle}
+                onChange={(e) =>
+                  setHeroSettings({
+                    ...heroSettings,
+                    hero_subtitle: e.target.value,
+                  })
+                }
+                className="text-input"
+              />
+            </div>
+          </div>
+
+          <div className="form-field">
+            <label className="form-label">Video de fondo (MP4/WebM, máx 10MB)</label>
+            {heroSettings.hero_video_url && !heroRemoveVideo && (
+              <div className="hero-video-preview">
+                <video
+                  src={heroSettings.hero_video_url}
+                  className="hero-video-thumb"
+                  muted
+                  loop
+                  playsInline
+                />
+                <button
+                  type="button"
+                  onClick={() => setHeroRemoveVideo(true)}
+                  className="btn btn-ghost btn-ghost-danger"
+                >
+                  Quitar video
+                </button>
+              </div>
+            )}
+            {heroRemoveVideo && (
+              <p className="form-hint" style={{ color: "var(--danger-hover)" }}>
+                Video marcado para eliminar. Guarda los cambios para aplicar.
+              </p>
+            )}
+            <input
+              type="file"
+              accept="video/mp4,video/webm"
+              onChange={(e) => {
+                setHeroVideoFile(e.target.files?.[0] ?? null);
+                setHeroRemoveVideo(false);
+              }}
+              className="file-input"
+            />
+            {heroVideoFile && (
+              <span className="form-hint">
+                Nuevo video: {heroVideoFile.name} ({(heroVideoFile.size / 1024 / 1024).toFixed(1)}MB)
+              </span>
+            )}
+          </div>
+
+          <div className="form-actions">
+            <button type="submit" disabled={heroSaving} className="btn btn-primary">
+              {heroSaving ? "Guardando..." : "Guardar hero"}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="section-card">
         <h2 className="section-title">Juegos ({games.length})</h2>
         {games.length === 0 ? (
           <p className="empty">No hay juegos.</p>
@@ -828,6 +980,23 @@ export default function AdminPage() {
           </div>
 
           <div className="form-field">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={editingPost ? editingPost.featured : postFeatured}
+                onChange={(e) =>
+                  editingPost
+                    ? setEditingPost({ ...editingPost, featured: e.target.checked })
+                    : setPostFeatured(e.target.checked)
+                }
+                className="checkbox-input"
+              />
+              <span>Marcar como destacado</span>
+            </label>
+            <span className="form-hint">Aparecerá en la sección de blogs destacados del inicio (máximo 3)</span>
+          </div>
+
+          <div className="form-field">
             <label className="form-label">Contenido (Markdown) *</label>
             <textarea
               value={editingPost ? editingPost.content : postContent}
@@ -867,7 +1036,12 @@ export default function AdminPage() {
             {posts.map((post) => (
               <li key={post.id} className="game-item">
                 <div className="game-item-info">
-                  <p className="game-item-title">{post.title}</p>
+                  <p className="game-item-title">
+                    {post.title}
+                    {post.featured && (
+                      <span className="featured-badge">Destacado</span>
+                    )}
+                  </p>
                   <p className="game-item-meta">
                     /blog/{post.slug} ·{" "}
                     {post.game_id

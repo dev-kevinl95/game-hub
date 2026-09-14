@@ -1,31 +1,33 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ProfileHeader } from "@/components/ProfileHeader";
+import { HeroBanner } from "@/components/HeroBanner";
+import { FeaturedPosts } from "@/components/FeaturedPosts";
 import { Faq } from "@/components/Faq";
+import { ContactForm } from "@/components/ContactForm";
+import { FloatingCharacter } from "@/components/FloatingCharacter";
 import { listGames } from "@/lib/games";
+import { getSettings } from "@/lib/settings";
 
 export const revalidate = 60;
 
 export default async function Home() {
-  const games = await listGames();
+  const [games, settings] = await Promise.all([listGames(), getSettings()]);
 
   return (
     <div className="container">
-      <ProfileHeader />
+      <ProfileHeader videoUrl={settings.hero_video_url} />
 
-      <section className="hero">
-        <h1 className="hero-title">Selecciona un juego</h1>
-        <p className="hero-subtitle">
-          Elige un título y empieza a jugar al instante, sin descargas ni
-          instalaciones, desde tu navegador.
-        </p>
-      </section>
+      <HeroBanner
+        title={settings.hero_title}
+        subtitle={settings.hero_subtitle}
+      />
 
       {games.length === 0 ? (
         <p className="empty">Aún no hay juegos publicados. ¡Vuelve pronto para ver novedades!</p>
       ) : (
         <div className="games-grid">
-          {games.map((game) => (
+          {games.map((game, index) => (
             <Link
               key={game.id}
               href={`/game/${game.id}`}
@@ -40,6 +42,7 @@ export default async function Home() {
                     sizes="(max-width: 640px) 50vw, 25vw"
                     className="card-image"
                     unoptimized
+                    loading={index === 0 ? "eager" : "lazy"}
                   />
                 ) : (
                   <div className="game-card-placeholder">Sin imagen</div>
@@ -56,7 +59,13 @@ export default async function Home() {
         </div>
       )}
 
+      <FeaturedPosts />
+
+
       <Faq />
+      <FloatingCharacter />
+
+      <ContactForm />
     </div>
   );
 }
