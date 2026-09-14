@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const PARTICLES = 24;
 
@@ -31,13 +31,7 @@ function generateParticles(): Particle[] {
 }
 
 export function ParticleBackground() {
-  const [particles, setParticles] = useState<Particle[]>([]);
-
-  useEffect(() => {
-    setParticles(generateParticles());
-  }, []);
-
-  if (particles.length === 0) return null;
+  const [particles] = useState(generateParticles);
 
   return (
     <div className="particles" aria-hidden="true">

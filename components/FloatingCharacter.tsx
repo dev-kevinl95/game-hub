@@ -15,8 +15,8 @@ function randomImage(exclude?: string): string {
 function SingleCharacter({ delay }: { delay: number }) {
   const [src, setSrc] = useState(IMAGES[0]);
   const [keyCount, setKeyCount] = useState(0);
+  const [firstRun, setFirstRun] = useState(true);
   const mounted = useRef(false);
-  const firstRun = useRef(true);
 
   useEffect(() => {
     if (mounted.current) return;
@@ -25,7 +25,7 @@ function SingleCharacter({ delay }: { delay: number }) {
   }, []);
 
   function handleAnimationEnd() {
-    firstRun.current = false;
+    setFirstRun(false);
     setKeyCount((k) => k + 1);
     setSrc(randomImage(src));
   }
@@ -34,7 +34,7 @@ function SingleCharacter({ delay }: { delay: number }) {
     <div
       className="floating-character floating-character--rtl"
       key={`${keyCount}`}
-      style={firstRun.current ? { animationDelay: `${delay}s` } : undefined}
+      style={firstRun ? { animationDelay: `${delay}s` } : undefined}
       onAnimationEnd={handleAnimationEnd}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
