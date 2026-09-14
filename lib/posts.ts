@@ -32,7 +32,7 @@ type PostRowWithGame = PostRow & {
   games: { title: string | null; thumbnail_url: string | null } | null;
 };
 
-const selectColumns = "id, slug, title, content, excerpt, game_id, created_at";
+const selectColumns = "id, slug, title, content, excerpt, game_id, featured, created_at";
 
 function mapPost(row: PostRow): Post {
   return {
