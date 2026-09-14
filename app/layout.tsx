@@ -22,8 +22,8 @@ const bungee = Bungee({
 
 export const metadata: Metadata = {
   title: {
-    default: "Game Hub - Kevl95",
-    template: "%s | Game Hub",
+    default: "KevlaGames",
+    template: "%s | KevlaGames",
   },
   description: "Juega a tus juegos HTML5 favoritos gratis en tu navegador.",
 };
