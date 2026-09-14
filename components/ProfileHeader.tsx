@@ -1,4 +1,11 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+
+type Props = {
+  videoUrl?: string;
+};
 
 const socials = [
   {
@@ -30,9 +37,36 @@ const socials = [
   },
 ];
 
-export function ProfileHeader() {
+export function ProfileHeader({ videoUrl }: Props) {
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && video.readyState >= 2) {
+      setVideoLoaded(true);
+    }
+  }, []);
+
   return (
-    <header className="profile">
+    <header className={`profile ${videoUrl ? "profile--video" : ""}`}>
+      {videoUrl && (
+        <>
+          <video
+            ref={videoRef}
+            className={`profile-video ${videoLoaded ? "profile-video--loaded" : ""}`}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            onLoadedData={() => setVideoLoaded(true)}
+          >
+            <source src={videoUrl} />
+          </video>
+          <div className="profile-overlay" />
+        </>
+      )}
       <p className="profile-eyebrow">
         <span className="profile-status" aria-hidden="true" />
         Game Hub
