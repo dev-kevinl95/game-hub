@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GamePlayer } from "./GamePlayer";
+import { RelatedGames } from "./RelatedGames";
 import { listGames, getGame } from "@/lib/games";
 import { folderNameFromUrl } from "@/lib/storage";
 
@@ -31,7 +32,10 @@ export async function generateMetadata({
 
 export default async function GamePage({ params }: PageProps<"/game/[id]">) {
   const { id } = await params;
-  const game = await getGame(Number(id));
+  const [game, allGames] = await Promise.all([
+    getGame(Number(id)),
+    listGames(),
+  ]);
   if (!game) notFound();
 
   return (
@@ -47,22 +51,25 @@ export default async function GamePage({ params }: PageProps<"/game/[id]">) {
         {game.category} · {game.plays.toLocaleString()} partidas
       </p>
 
-
       <div className="info-card">
-        <h2>Descripción</h2>
-        <p className="info-text">
-          {game.description || "Sin descripción."}
-        </p>
-        {game.tags.length > 0 && (
-          <div className="tags">
-            {game.tags.map((tag) => (
-              <span key={tag} className="tag">
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="info-card-inner">
+          <h2>Descripción</h2>
+          <p className="info-text">
+            {game.description || "Sin descripción."}
+          </p>
+          {game.tags.length > 0 && (
+            <div className="tags">
+              {game.tags.map((tag) => (
+                <span key={tag} className="tag">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      <RelatedGames games={allGames} currentGameId={game.id} />
     </div>
   );
 }
