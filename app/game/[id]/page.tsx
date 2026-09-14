@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { GamePlayer } from "./GamePlayer";
 import { RelatedGames } from "./RelatedGames";
+import { FeaturedPosts } from "./FeaturedPosts";
 import { listGames, getGame } from "@/lib/games";
 import { folderNameFromUrl } from "@/lib/storage";
 
@@ -46,17 +49,24 @@ export default async function GamePage({ params }: PageProps<"/game/[id]">) {
         thumbnail={game.thumbnail_url}
         title={game.title}
       />
-      <h1 className="game-title">{game.title}</h1>
-      <p className="game-meta">
-        {game.category} · {game.plays.toLocaleString()} partidas
-      </p>
-
+      <div className="game-header">
+        <h1 className="game-title">{game.title}</h1>
+        <p className="game-meta">
+          {game.category} · {game.plays.toLocaleString()} partidas
+        </p>
+      </div>
+      <RelatedGames games={allGames} currentGameId={game.id} />
       <div className="info-card">
         <div className="info-card-inner">
-          <h2>Descripción</h2>
-          <p className="info-text">
-            {game.description || "Sin descripción."}
-          </p>
+          <div className="game-description">
+            {game.description ? (
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {game.description}
+              </ReactMarkdown>
+            ) : (
+              <p>Sin descripción.</p>
+            )}
+          </div>
           {game.tags.length > 0 && (
             <div className="tags">
               {game.tags.map((tag) => (
@@ -69,7 +79,8 @@ export default async function GamePage({ params }: PageProps<"/game/[id]">) {
         </div>
       </div>
 
-      <RelatedGames games={allGames} currentGameId={game.id} />
+
+      <FeaturedPosts />
     </div>
   );
 }

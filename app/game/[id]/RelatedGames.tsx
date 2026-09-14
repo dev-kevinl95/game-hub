@@ -26,7 +26,7 @@ export function RelatedGames({
 
   return (
     <div className="related-section">
-      <h2 className="related-title">Más juegos</h2>
+      {/* <h2 className="related-title">Más juegos</h2> */}
       <div className="related-grid">
         {filtered.map((game) => (
           <Link
