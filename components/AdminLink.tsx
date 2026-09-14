@@ -1,22 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const TOKEN_KEY = "gamePortalToken";
+const TOKEN_EVENT = "gamePortalTokenChange";
+
+function subscribeToken(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(TOKEN_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(TOKEN_EVENT, callback);
+  };
+}
+
+function getTokenSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.localStorage.getItem(TOKEN_KEY) !== null;
+}
 
 export function AdminLink() {
-  const [hasToken, setHasToken] = useState(false);
-
-  useEffect(() => {
-    setHasToken(localStorage.getItem(TOKEN_KEY) !== null);
-
-    const onStorage = () => {
-      setHasToken(localStorage.getItem(TOKEN_KEY) !== null);
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  const hasToken = useSyncExternalStore(subscribeToken, getTokenSnapshot, () => false);
 
   if (!hasToken) return null;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 type Category = { id: number; name: string };
 
@@ -56,10 +56,32 @@ type HeroSettings = {
 };
 
 const TOKEN_KEY = "gamePortalToken";
+const TOKEN_EVENT = "gamePortalTokenChange";
+
+function subscribeToken(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(TOKEN_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(TOKEN_EVENT, callback);
+  };
+}
+
+function getTokenSnapshot(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+function notifyTokenChange() {
+  window.dispatchEvent(new Event(TOKEN_EVENT));
+}
 
 export default function AdminPage() {
-  const [token, setToken] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const token = useSyncExternalStore(
+    subscribeToken,
+    getTokenSnapshot,
+    () => null
+  );
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
 
@@ -138,11 +160,6 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    setToken(localStorage.getItem(TOKEN_KEY));
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
     if (token) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       loadGames();
@@ -166,7 +183,7 @@ export default function AdminPage() {
     }
     const { token: newToken } = await res.json();
     localStorage.setItem(TOKEN_KEY, newToken);
-    setToken(newToken);
+    notifyTokenChange();
     setPassword("");
     loadGames();
     loadCategories();
@@ -176,7 +193,7 @@ export default function AdminPage() {
 
   function handleLogout() {
     localStorage.removeItem(TOKEN_KEY);
-    setToken(null);
+    notifyTokenChange();
     setGames([]);
     setCategories([]);
     setPosts([]);
@@ -553,8 +570,6 @@ export default function AdminPage() {
       loadPosts(token!);
     }
   }
-
-  if (!hydrated) return null;
 
   if (!token) {
     return (
