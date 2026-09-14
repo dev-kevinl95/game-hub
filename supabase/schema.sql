@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS posts (
   content TEXT NOT NULL DEFAULT '',
   excerpt TEXT NOT NULL DEFAULT '',
   game_id INTEGER REFERENCES games(id) ON DELETE SET NULL,
+  featured BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

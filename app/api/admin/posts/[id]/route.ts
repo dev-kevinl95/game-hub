@@ -34,6 +34,7 @@ export async function PUT(
     content?: unknown;
     excerpt?: unknown;
     game_id?: unknown;
+    featured?: unknown;
   };
 
   const slug =
@@ -63,6 +64,7 @@ export async function PUT(
         ? null
         : Number(b.game_id);
   }
+  const featured = b.featured === undefined ? current.featured : b.featured === true || b.featured === "true";
 
   if (!title) {
     return Response.json({ error: "El título es obligatorio" }, { status: 400 });
@@ -83,7 +85,7 @@ export async function PUT(
     return Response.json({ error: "El slug ya está en uso" }, { status: 409 });
   }
 
-  const post = await updatePost(current.id, { slug, title, content, excerpt, game_id: gameId });
+  const post = await updatePost(current.id, { slug, title, content, excerpt, game_id: gameId, featured });
 
   revalidatePath("/blog");
   revalidatePath(`/blog/${current.slug}`);

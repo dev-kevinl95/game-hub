@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
     content?: unknown;
     excerpt?: unknown;
     game_id?: unknown;
+    featured?: unknown;
   };
 
   const slug = typeof b.slug === "string" ? b.slug.trim() : "";
@@ -42,6 +43,7 @@ export async function POST(request: NextRequest) {
     b.game_id == null || b.game_id === "" || b.game_id === 0
       ? null
       : Number(b.game_id);
+  const featured = b.featured === true || b.featured === "true";
 
   if (!title) {
     return Response.json({ error: "El título es obligatorio" }, { status: 400 });
@@ -68,6 +70,7 @@ export async function POST(request: NextRequest) {
     content,
     excerpt,
     game_id,
+    featured,
   });
 
   revalidatePath("/blog");

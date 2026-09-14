@@ -8,6 +8,7 @@ export type Post = {
   content: string;
   excerpt: string;
   game_id: number | null;
+  featured: boolean;
   created_at: string;
 };
 
@@ -23,6 +24,7 @@ type PostRow = {
   content: string;
   excerpt: string;
   game_id: number | null;
+  featured: boolean;
   created_at: string;
 };
 
@@ -33,7 +35,11 @@ type PostRowWithGame = PostRow & {
 const selectColumns = "id, slug, title, content, excerpt, game_id, created_at";
 
 function mapPost(row: PostRow): Post {
-  return { ...row, game_id: row.game_id ?? null };
+  return {
+    ...row,
+    game_id: row.game_id ?? null,
+    featured: (row as Record<string, unknown>).featured === true,
+  };
 }
 
 function mapPostWithGame(row: PostRow & { game_title: string | null; game_thumbnail_url: string | null }): PostWithGame {
@@ -64,6 +70,27 @@ export async function listPostsWithGame(): Promise<PostWithGame[]> {
       game_thumbnail_url: row.games?.thumbnail_url ?? null,
     })
   );
+}
+
+export async function listFeaturedPosts(): Promise<PostWithGame[]> {
+  try {
+    const { data, error } = await sb
+      .from("posts")
+      .select("id, slug, title, content, excerpt, game_id, featured, created_at, games (title, thumbnail_url)")
+      .eq("featured", true)
+      .order("created_at", { ascending: false })
+      .limit(3);
+    if (error || !data) return [];
+    return (data as unknown as PostRowWithGame[]).map((row) =>
+      mapPostWithGame({
+        ...row,
+        game_title: row.games?.title ?? null,
+        game_thumbnail_url: row.games?.thumbnail_url ?? null,
+      })
+    );
+  } catch {
+    return [];
+  }
 }
 
 export async function getPostBySlug(slug: string): Promise<PostWithGame | null> {
@@ -97,16 +124,20 @@ export async function createPost(data: {
   content: string;
   excerpt: string;
   game_id: number | null;
+  featured?: boolean;
 }): Promise<Post> {
+  const insertData: Record<string, unknown> = {
+    slug: data.slug,
+    title: data.title,
+    content: data.content,
+    excerpt: data.excerpt,
+    game_id: data.game_id,
+  };
+  if (data.featured !== undefined) insertData.featured = data.featured;
+
   const { data: row, error } = await sb
     .from("posts")
-    .insert({
-      slug: data.slug,
-      title: data.title,
-      content: data.content,
-      excerpt: data.excerpt,
-      game_id: data.game_id,
-    })
+    .insert(insertData)
     .select(selectColumns)
     .single();
   if (error) throw error;
@@ -121,20 +152,24 @@ export async function updatePost(
     content: string;
     excerpt: string;
     game_id: number | null;
+    featured: boolean;
   }>
 ): Promise<Post | null> {
   const current = await getPost(id);
   if (!current) return null;
 
+  const updateData: Record<string, unknown> = {
+    slug: data.slug ?? current.slug,
+    title: data.title ?? current.title,
+    content: data.content ?? current.content,
+    excerpt: data.excerpt ?? current.excerpt,
+    game_id: data.game_id ?? current.game_id,
+  };
+  if (data.featured !== undefined) updateData.featured = data.featured;
+
   const { data: row, error } = await sb
     .from("posts")
-    .update({
-      slug: data.slug ?? current.slug,
-      title: data.title ?? current.title,
-      content: data.content ?? current.content,
-      excerpt: data.excerpt ?? current.excerpt,
-      game_id: data.game_id ?? current.game_id,
-    })
+    .update(updateData)
     .eq("id", id)
     .select(selectColumns)
     .single();
