@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Bungee, Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { AdminLink } from "@/components/AdminLink";
-import { ParticleBackground } from "@/components/ParticleBackground";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -36,7 +35,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${bungee.variable}`}
     >
       <body>
-        <ParticleBackground />
         <header className="app-header">
           <div className="header-inner">
             <nav className="main-nav">
