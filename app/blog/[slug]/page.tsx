@@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";
 import { listPosts, getPostBySlug, formatPostDate } from "@/lib/posts";
 import { platformLabel } from "@/lib/games-data";
 
-export const revalidate = 60;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {

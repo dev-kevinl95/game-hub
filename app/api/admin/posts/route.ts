@@ -76,6 +76,7 @@ export async function POST(request: NextRequest) {
     featured,
   });
 
+  revalidatePath("/");
   revalidatePath("/blog");
   revalidatePath(`/blog/${post.slug}`);
   revalidatePath("/admin");

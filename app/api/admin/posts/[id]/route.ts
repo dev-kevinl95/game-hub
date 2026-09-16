@@ -90,6 +90,7 @@ export async function PUT(
 
   const post = await updatePost(current.id, { slug, title, content, excerpt, game_slug: gameSlug, featured });
 
+  revalidatePath("/");
   revalidatePath("/blog");
   revalidatePath(`/blog/${current.slug}`);
   revalidatePath(`/blog/${slug}`);
@@ -113,6 +114,7 @@ export async function DELETE(
   }
 
   await deletePost(current.id);
+  revalidatePath("/");
   revalidatePath("/blog");
   revalidatePath(`/blog/${current.slug}`);
   revalidatePath("/admin");

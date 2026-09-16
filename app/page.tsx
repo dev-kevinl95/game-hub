@@ -8,7 +8,7 @@ import { FloatingCharacter } from "@/components/FloatingCharacter";
 import { listLocalGames, platformLabel, type Game } from "@/lib/games-data";
 import { siteSettings } from "@/lib/settings-data";
 
-export const revalidate = 60;
+export const revalidate = 86400;
 
 function GameCardArt({ game, eager }: { game: Game; eager: boolean }) {
   return (
