@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { listPosts, getPostBySlug, formatPostDate } from "@/lib/posts";
+import { platformLabel } from "@/lib/games-data";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -35,7 +36,10 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
   const post = await getPostBySlug(slug);
   if (!post) notFound();
 
-  const gameUrl = post.game_id != null ? `/game/${post.game_id}` : null;
+  const gameUrl = post.game_url ?? null;
+  const playLabel = post.game_platform
+    ? platformLabel(post.game_platform)
+    : "Jugar en itch.io";
 
   return (
     <div className="page">
@@ -62,9 +66,9 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             <p>
               {post.game_title ? `¿Quieres probar ${post.game_title}?` : "¿Quieres jugarlo?"}
             </p>
-            <Link href={gameUrl} className="post-play-btn">
-              Jugar ahora
-            </Link>
+            <a href={gameUrl} target="_blank" rel="noopener noreferrer" className="post-play-btn">
+              {playLabel}
+            </a>
           </div>
         )}
       </article>

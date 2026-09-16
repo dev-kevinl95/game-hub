@@ -1,22 +1,20 @@
 # Game Hub — Mis juegos HTML5
 
-Página personal donde publico mis propios videojuegos HTML5 directamente en el navegador, con un poco de información sobre mí, un blog y un panel de administración privado para gestionarlo todo.
+Página personal donde presento mis propios videojuegos, con un blog y un panel de administración privado para gestionar el contenido. Cada juego se publica en una **plataforma externa** (itch.io, CrazyGames o Play Store) y la card de la web redirige a su página para jugarlo.
 
 ## Qué encontrarás aquí
 
-- **Galería de mis juegos** — cada juego es una creación propia, jugable al instante desde el navegador, sin descargas ni instalaciones.
-- **Página de juego** — reproductor con pantalla completa y soporte móvil, descripción, etiquetas y contador de partidas.
+- **Galería de mis juegos** — cards con miniatura, badge de plataforma y enlace directo a cada juego (se abre en otra pestaña).
 - **Sobre mí** — perfil con mis redes sociales (GitHub, LinkedIn y YouTube).
-- **Blog** — artículos sobre el desarrollo de mis juegos, escritos en Markdown.
-- **Panel de administración privado** — solo yo (el único admin) subo y gestiono los juegos y el contenido.
+- **Blog** — artículos sobre el desarrollo de mis juegos, escritos en Markdown, con enlace al juego asociado.
+- **Panel de administración privado** — solo yo (el único admin) gestiono el contenido del blog y el hero.
 
 ## Stack
 
 - **Next.js 16 (App Router)** — SSR/SSG para SEO, API routes para el backend
 - **TypeScript**
-- **Supabase (PostgreSQL + Storage)** — base de datos y almacenamiento de juegos e imágenes
+- **Supabase (PostgreSQL)** — base de datos (posts, settings)
 - **jsonwebtoken** — autenticación del panel admin (JWT)
-- **adm-zip** — descompresión de los juegos subidos en `.zip`
 - **react-markdown + remark-gfm** — renderizado del blog
 - **CSS puro** — sin frameworks de estilos
 
@@ -25,32 +23,25 @@ Página personal donde publico mis propios videojuegos HTML5 directamente en el 
 ```
 app/
 ├── page.tsx              # Portada: perfil + galería pública (SSR, revalida 60s)
-├── game/[id]/            # Página de juego (SSG + generateMetadata para SEO)
-│   ├── page.tsx
-│   └── GamePlayer.tsx    # Reproductor (iframe + contador de partidas + pantalla completa)
-├── blog/                 # Índice y detalle de artículos del blog
+├── blog/                 # Índice y detalle de artículos del blog (SSG + SEO)
 ├── admin/page.tsx        # Panel de administración (client, requiere JWT)
 └── api/
-    ├── games/            # GET lista de juegos
-    ├── games/[id]/       # GET detalle, POST incrementar partidas
-    ├── play/[folder]/    # GET proxy de archivos del juego (con Content-Type correcto)
+    ├── settings/         # GET ajustes del hero
     └── admin/
         ├── login/        # POST login (devuelve JWT)
         ├── posts/        # GET/POST artículos de blog
         ├── posts/[id]/   # PUT/DELETE artículos
-        ├── games/        # POST crear juego (multipart)
-        ├── games/[id]/   # PUT editar, DELETE borrar
-        └── categories/   # GET/POST categorías
+        └── settings/     # PUT ajustes del hero
 lib/
+├── games-data.ts         # Catálogo de juegos (dato local, se edita a mano)
 ├── db.ts                 # Cliente Supabase (solo server)
-├── games.ts              # Capa de acceso a datos de juegos
-├── posts.ts              # Capa de acceso a datos del blog
+├── posts.ts              # Capa de acceso a datos del blog (resuelve juegos desde games-data)
 ├── auth.ts               # JWT + login
-└── storage.ts            # Extracción de ZIPs, subida a Supabase Storage y borrado
-components/
-├── AdminLink.tsx         # Link a Admin, solo visible si hay sesión
-├── ProfileHeader.tsx     # Perfil personal con redes sociales
-└── Faq.tsx               # Preguntas frecuentes
+└── settings.ts           # Ajustes del hero (título, subtítulo, video)
+public/
+├── images/games/         # Miniaturas de las cards (assets estáticos)
+└── images/sitemedia/     # Video de fondo del hero (hero-video.mp4)
+components/               # Perfil, hero, FAQ, contacto, blogs destacados
 ```
 
 ## Puesta en marcha
@@ -81,21 +72,22 @@ La web estará en `http://localhost:3000`.
 
 ## Supabase
 
-- **Base de datos** — tablas y helpers de Postgres gestionados en tu proyecto de Supabase.
-- **Storage** — dos buckets públicos: `games` (los zips descomprimidos) y `images` (miniaturas y banners).
+- **Base de datos** — tablas y helpers de Postgres gestionados en tu proyecto de Supabase. Los scripts `lib/migrations/*.sql` se ejecutan a mano en el SQL Editor (no hay CLI de DB).
+- Los assets (miniaturas y video) viven en `/public` y se sirven como estáticos desde Next.js; **no se usa Supabase Storage**.
 - La `SUPABASE_SERVICE_ROLE_KEY` es sensible: solo se usa en el servidor.
 
 ## Publicar un juego
 
-1. Entra en `/admin` con tu contraseña (el acceso al panel es privado).
-2. En el formulario indica: título, categoría, descripción, etiquetas y una imagen de miniatura (opcional).
-3. Sube el juego como un **`.zip`**. El backend lo descomprime y sube sus archivos a Supabase Storage.
-4. Requisito del `.zip`: debe contener un `index.html` en la raíz o en una única subcarpeta (el caso típico de exportaciones de Unity/Construct/Godot).
+El catálogo se edita a mano en `lib/games-data.ts` (no hay tabla `games` en la BD):
+
+1. Añade una entrada con: `slug` (identificador estable), `title`, `image`, `featured`, `platform` (`"Itch.io" | "CrazyGames" | "Play Store"`) y `url` (enlace externo del juego).
+2. Coloca la miniatura en `public/images/games/<archivo>.webp` y commitea.
+3. Si `url` queda vacía, la card se muestra atenuada ("Próximamente") y el botón no navega.
 
 ## Blog
 
 - Escribe artículos en **Markdown** desde `/admin`.
-- Cada post puede asociarse a un juego para enlazarlo.
+- Cada post puede asociarse a un juego del catálogo (por `slug`): el botón del final enlaza a su `url` con el label "Jugar en <plataforma>". Si cambias la URL en el catálogo, el blog la sigue automáticamente.
 - Las páginas del blog son estáticas con SEO (`generateStaticParams` + `generateMetadata`).
 
 ## Panel de administración y seguridad
@@ -104,7 +96,7 @@ La web estará en `http://localhost:3000`.
 - El login devuelve un token JWT de 7 días que se guarda en `localStorage` y se envía en cada petición admin.
 - Cualquier petición a `/api/admin/*` sin token válido devuelve `401`.
 - El enlace "Admin" de la navegación solo aparece si hay sesión; el resto solo ve juegos y el blog.
-- El panel permite: subir, editar (título, descripción, categoría, tags, destacado, imágenes) y borrar juegos, gestionar categorías y publicar/editar/borrar artículos del blog.
+- El panel permite: guardar el hero (título, subtítulo y video) y publicar/editar/borrar artículos del blog con su juego asociado.
 
 ## Scripts
 

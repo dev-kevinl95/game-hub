@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { verifyToken } from "@/lib/auth";
 import { listPosts, createPost, slugExists } from "@/lib/posts";
+import { findGame } from "@/lib/games-data";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
     title?: unknown;
     content?: unknown;
     excerpt?: unknown;
-    game_id?: unknown;
+    game_slug?: unknown;
     featured?: unknown;
   };
 
@@ -39,10 +40,12 @@ export async function POST(request: NextRequest) {
   const title = typeof b.title === "string" ? b.title.trim() : "";
   const content = typeof b.content === "string" ? b.content : "";
   const excerpt = typeof b.excerpt === "string" ? b.excerpt.trim() : "";
-  const game_id =
-    b.game_id == null || b.game_id === "" || b.game_id === 0
+  const game_slug =
+    b.game_slug == null || b.game_slug === ""
       ? null
-      : Number(b.game_id);
+      : typeof b.game_slug === "string"
+        ? b.game_slug.trim()
+        : null;
   const featured = b.featured === true || b.featured === "true";
 
   if (!title) {
@@ -60,8 +63,8 @@ export async function POST(request: NextRequest) {
   if (await slugExists(slug)) {
     return Response.json({ error: "El slug ya está en uso" }, { status: 409 });
   }
-  if (Number.isNaN(game_id)) {
-    return Response.json({ error: "game_id inválido" }, { status: 400 });
+  if (game_slug && !findGame(game_slug)) {
+    return Response.json({ error: "Juego asociado inválido" }, { status: 400 });
   }
 
   const post = await createPost({
@@ -69,7 +72,7 @@ export async function POST(request: NextRequest) {
     title,
     content,
     excerpt,
-    game_id,
+    game_slug,
     featured,
   });
 

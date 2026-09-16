@@ -37,7 +37,10 @@ yarn-error.log*
 # database + uploaded media (keep your data and files out of the repo)
 /data/
 /public/games/
-/public/images/
+# solo se versionan las miniaturas nuevas y el video del hero; el resto de public/images es legacy
+/public/images/*
+!/public/images/games/
+!/public/images/sitemedia/
 
 # vercel
 .vercel
