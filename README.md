@@ -7,13 +7,13 @@ Página personal donde presento mis propios videojuegos, con un blog y un panel 
 - **Galería de mis juegos** — cards con miniatura, badge de plataforma y enlace directo a cada juego (se abre en otra pestaña).
 - **Sobre mí** — perfil con mis redes sociales (GitHub, LinkedIn y YouTube).
 - **Blog** — artículos sobre el desarrollo de mis juegos, escritos en Markdown, con enlace al juego asociado.
-- **Panel de administración privado** — solo yo (el único admin) gestiono el contenido del blog y el hero.
+- **Panel de administración privado** — solo yo (el único admin) gestiono el contenido del blog.
 
 ## Stack
 
 - **Next.js 16 (App Router)** — SSR/SSG para SEO, API routes para el backend
 - **TypeScript**
-- **Supabase (PostgreSQL)** — base de datos (posts, settings)
+- **Supabase (PostgreSQL)** — base de datos (solo la tabla `posts`)
 - **jsonwebtoken** — autenticación del panel admin (JWT)
 - **react-markdown + remark-gfm** — renderizado del blog
 - **CSS puro** — sin frameworks de estilos
@@ -25,19 +25,16 @@ app/
 ├── page.tsx              # Portada: perfil + galería pública (SSR, revalida 60s)
 ├── blog/                 # Índice y detalle de artículos del blog (SSG + SEO)
 ├── admin/page.tsx        # Panel de administración (client, requiere JWT)
-└── api/
-    ├── settings/         # GET ajustes del hero
-    └── admin/
-        ├── login/        # POST login (devuelve JWT)
-        ├── posts/        # GET/POST artículos de blog
-        ├── posts/[id]/   # PUT/DELETE artículos
-        └── settings/     # PUT ajustes del hero
+└── api/admin/
+    ├── login/            # POST login (devuelve JWT)
+    ├── posts/            # GET/POST artículos de blog
+    └── posts/[id]/       # PUT/DELETE artículos
 lib/
 ├── games-data.ts         # Catálogo de juegos (dato local, se edita a mano)
+├── settings-data.ts      # Ajustes del hero (estáticos, se editan a mano)
 ├── db.ts                 # Cliente Supabase (solo server)
 ├── posts.ts              # Capa de acceso a datos del blog (resuelve juegos desde games-data)
-├── auth.ts               # JWT + login
-└── settings.ts           # Ajustes del hero (título, subtítulo, video)
+└── auth.ts               # JWT + login
 public/
 ├── images/games/         # Miniaturas de las cards (assets estáticos)
 └── images/sitemedia/     # Video de fondo del hero (hero-video.mp4)
@@ -72,7 +69,7 @@ La web estará en `http://localhost:3000`.
 
 ## Supabase
 
-- **Base de datos** — tablas y helpers de Postgres gestionados en tu proyecto de Supabase. Los scripts `lib/migrations/*.sql` se ejecutan a mano en el SQL Editor (no hay CLI de DB).
+- **Base de datos** — tablas y helpers de Postgres gestionados en tu proyecto de Supabase. Los scripts `lib/migrations/*.sql` se ejecutan a mano en el SQL Editor (no hay CLI de DB). La única tabla es `posts`; `site_settings` se eliminó (el hero es estático, ver `lib/settings-data.ts`).
 - Los assets (miniaturas y video) viven en `/public` y se sirven como estáticos desde Next.js; **no se usa Supabase Storage**.
 - La `SUPABASE_SERVICE_ROLE_KEY` es sensible: solo se usa en el servidor.
 
@@ -96,7 +93,8 @@ El catálogo se edita a mano en `lib/games-data.ts` (no hay tabla `games` en la 
 - El login devuelve un token JWT de 7 días que se guarda en `localStorage` y se envía en cada petición admin.
 - Cualquier petición a `/api/admin/*` sin token válido devuelve `401`.
 - El enlace "Admin" de la navegación solo aparece si hay sesión; el resto solo ve juegos y el blog.
-- El panel permite: guardar el hero (título, subtítulo y video) y publicar/editar/borrar artículos del blog con su juego asociado.
+- El panel permite: publicar/editar/borrar artículos del blog con su juego asociado.
+- El hero (título, subtítulo y video) es fijo: se edita a mano en `lib/settings-data.ts`.
 
 ## Scripts
 

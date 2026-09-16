@@ -24,12 +24,6 @@ type EditingPost = {
   featured: boolean;
 };
 
-type HeroSettings = {
-  hero_title: string;
-  hero_subtitle: string;
-  hero_video_url: string;
-};
-
 const TOKEN_KEY = "gamePortalToken";
 const TOKEN_EVENT = "gamePortalTokenChange";
 
@@ -74,13 +68,6 @@ export default function AdminPage() {
   const [editingPost, setEditingPost] = useState<EditingPost | null>(null);
   const [showDeletePost, setShowDeletePost] = useState<Post | null>(null);
 
-  const [heroSettings, setHeroSettings] = useState<HeroSettings>({
-    hero_title: "",
-    hero_subtitle: "",
-    hero_video_url: "",
-  });
-  const [heroSaving, setHeroSaving] = useState(false);
-
   const loadPosts = useCallback(async (authToken: string) => {
     const res = await fetch("/api/admin/posts", {
       headers: { Authorization: `Bearer ${authToken}` },
@@ -96,21 +83,12 @@ export default function AdminPage() {
     }
   }, []);
 
-  const loadHeroSettings = useCallback(async () => {
-    const res = await fetch("/api/settings");
-    if (res.ok) {
-      const data = await res.json();
-      setHeroSettings(data);
-    }
-  }, []);
-
   useEffect(() => {
     if (token) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       loadPosts(token);
-      loadHeroSettings();
     }
-  }, [token, loadPosts, loadHeroSettings]);
+  }, [token, loadPosts]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -129,47 +107,12 @@ export default function AdminPage() {
     notifyTokenChange();
     setPassword("");
     loadPosts(newToken);
-    loadHeroSettings();
   }
 
   function handleLogout() {
     localStorage.removeItem(TOKEN_KEY);
     notifyTokenChange();
     setPosts([]);
-  }
-
-  async function handleSaveHero(e: React.FormEvent) {
-    e.preventDefault();
-    setHeroSaving(true);
-    setStatus(null);
-    setError(null);
-
-    try {
-      const form = new FormData();
-      form.append("hero_title", heroSettings.hero_title);
-      form.append("hero_subtitle", heroSettings.hero_subtitle);
-      form.append("hero_video_url", heroSettings.hero_video_url);
-
-      const res = await fetch("/api/admin/settings", {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error ?? "Error al guardar el hero");
-        return;
-      }
-
-      const data = await res.json();
-      setHeroSettings(data.settings);
-      setStatus("Hero guardado correctamente");
-    } catch {
-      setError("Error de red al guardar el hero");
-    } finally {
-      setHeroSaving(false);
-    }
   }
 
   function resetPostForm() {
@@ -314,61 +257,6 @@ export default function AdminPage() {
 
       {status && <p className="alert alert-success">{status}</p>}
       {error && <p className="alert alert-error">{error}</p>}
-
-      <div className="section-card">
-        <h2 className="section-title">Hero Banner</h2>
-        <form onSubmit={handleSaveHero}>
-          <div className="form-grid-2">
-            <div className="form-field">
-              <label className="form-label">Título del hero</label>
-              <input
-                value={heroSettings.hero_title}
-                onChange={(e) =>
-                  setHeroSettings({ ...heroSettings, hero_title: e.target.value })
-                }
-                className="text-input"
-              />
-            </div>
-            <div className="form-field">
-              <label className="form-label">Subtítulo del hero</label>
-              <input
-                value={heroSettings.hero_subtitle}
-                onChange={(e) =>
-                  setHeroSettings({
-                    ...heroSettings,
-                    hero_subtitle: e.target.value,
-                  })
-                }
-                className="text-input"
-              />
-            </div>
-          </div>
-
-          <div className="form-field">
-            <label className="form-label">Video de fondo (ruta o URL)</label>
-            <input
-              value={heroSettings.hero_video_url}
-              onChange={(e) =>
-                setHeroSettings({
-                  ...heroSettings,
-                  hero_video_url: e.target.value,
-                })
-              }
-              placeholder="/images/sitemedia/hero-video.mp4"
-              className="text-input"
-            />
-            <span className="form-hint">
-              Archivo dentro de /public (ej: /images/sitemedia/hero-video.mp4) o URL externa.
-            </span>
-          </div>
-
-          <div className="form-actions">
-            <button type="submit" disabled={heroSaving} className="btn btn-primary">
-              {heroSaving ? "Guardando..." : "Guardar hero"}
-            </button>
-          </div>
-        </form>
-      </div>
 
       <div className="section-card">
         <h2 className="section-title">

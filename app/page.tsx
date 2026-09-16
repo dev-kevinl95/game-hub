@@ -6,7 +6,7 @@ import { Faq } from "@/components/Faq";
 import { ContactForm } from "@/components/ContactForm";
 import { FloatingCharacter } from "@/components/FloatingCharacter";
 import { listLocalGames, platformLabel, type Game } from "@/lib/games-data";
-import { getSettings } from "@/lib/settings";
+import { siteSettings } from "@/lib/settings-data";
 
 export const revalidate = 60;
 
@@ -42,16 +42,15 @@ function GameCardArt({ game, eager }: { game: Game; eager: boolean }) {
 }
 
 export default async function Home() {
-  const settings = await getSettings();
   const games = listLocalGames();
 
   return (
     <div className="container">
-      <ProfileHeader videoUrl={settings.hero_video_url} />
+      <ProfileHeader videoUrl={siteSettings.hero_video_url} />
 
       <HeroBanner
-        title={settings.hero_title}
-        subtitle={settings.hero_subtitle}
+        title={siteSettings.hero_title}
+        subtitle={siteSettings.hero_subtitle}
       />
 
       {games.length === 0 ? (

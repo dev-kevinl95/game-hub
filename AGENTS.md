@@ -26,9 +26,10 @@ Portal de juegos HTML5: galería de cards que redirigen a **plataformas externas
 
 - **No es monorepo.** `app/` = páginas/API routes, `lib/` = capa de datos, `components/` = componentes compartidos. `supabase/schema.sql` + `lib/migrations/*.sql` = esquema/helpers (ejecutados vía SQL Editor de Supabase).
 - Path alias `@/*` → raíz del repo.
-- **Capa de datos (`lib/db.ts`, `lib/posts.ts`, `lib/settings.ts`) es solo servidor.** Usa `@supabase/supabase-js` con la **service role key**. Solo consultan **PostgreSQL** (no hay Supabase Storage). No importes estos módulos desde componentes client ("use client") — rompe el build.
+- **Capa de datos (`lib/db.ts`, `lib/posts.ts`) es solo servidor.** Usa `@supabase/supabase-js` con la **service role key**. Solo consultan **PostgreSQL** (no hay Supabase Storage). No importes estos módulos desde componentes client ("use client") — rompe el build.
 - El **catálogo de juegos vive en `lib/games-data.ts`** (dato local, versionado, se edita a mano; `featured` para ordenar, `slug` identificador estable y `url` enlaza a la plataforma). El home lo usa directo; los posts guardan `game_slug` (texto) y resolven título/imagen/URL/plataforma desde el catálogo. **No existe tabla `games` ni `categories` en Supabase.**
-- Esquema en `supabase/schema.sql` (tabla `posts` con `game_slug`; función `sync_sequences`) y `site_settings` en `lib/migrations/003_site_settings.sql`. No hay migraciones automáticas ni CLI de DB: los SQL se ejecutan a mano en Supabase.
+- El **hero vive en `lib/settings-data.ts`** (dato local estático: `hero_title`, `hero_subtitle`, `hero_video_url`). No se edita desde el admin ni desde la BD.
+- Esquema en `supabase/schema.sql` (tabla `posts` con `game_slug`; función `sync_sequences`). `lib/migrations/006_remove_site_settings.sql` borra `site_settings`. No hay migraciones automáticas ni CLI de DB: los SQL se ejecutan a mano en Supabase.
 - Autenticación admin = JWT (7 días) en `localStorage`; las rutas `/api/admin/*` exigen token válido (`verifyToken`).
 
 ## Datos y almacenamiento
@@ -46,5 +47,4 @@ Portal de juegos HTML5: galería de cards que redirigen a **plataformas externas
 
 ## API
 
-- Públicas: `GET /api/settings`.
-- Admin (JWT): `POST /api/admin/login`, `GET/POST /api/admin/posts` + `PUT/DELETE /api/admin/posts/[id]`, `PUT /api/admin/settings` (hero: título, subtítulo y `hero_video_url` como ruta local o URL — **sin storage**).
+- Solo admin (JWT): `POST /api/admin/login`, `GET/POST /api/admin/posts` + `PUT/DELETE /api/admin/posts/[id]`. No hay rutas públicas.
