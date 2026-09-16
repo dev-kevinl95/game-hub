@@ -44,7 +44,7 @@ export const games: Game[] = [
     description: "",
     featured: true,
     platform: "Itch.io",
-    url: "",
+    url: "https://dev990.itch.io/kitty-cupcake-merge",
     category: "Merge",
   },
   {
@@ -88,7 +88,7 @@ export const games: Game[] = [
     description: "",
     featured: false,
     platform: "Itch.io",
-    url: "",
+    url: "https://dev990.itch.io/space-guardian",
     category: "Arcade",
   },
   {
@@ -99,7 +99,7 @@ export const games: Game[] = [
     description: "",
     featured: false,
     platform: "Itch.io",
-    url: "",
+    url: "https://dev990.itch.io/merge-hero-battle",
     category: "Merge",
   },
 ];
