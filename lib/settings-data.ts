@@ -5,8 +5,8 @@ export type SiteSettings = {
 };
 
 export const siteSettings: SiteSettings = {
-  hero_title: "Selecciona un juego",
+  hero_title: "Videojuegos",
   hero_subtitle:
-    "Elige un título y empieza a jugar al instante, sin descargas ni instalaciones, desde tu navegador.",
+    "Proyectos de videojuegos que he desarrollado a lo largo de los años en unity. puedes jugarlos en Itch.io y CrazyGames.",
   hero_video_url: "/images/sitemedia/hero-video.mp4",
 };
