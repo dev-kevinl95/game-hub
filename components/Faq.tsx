@@ -44,7 +44,7 @@ export function Faq() {
     );
 
   return (
-    <section className="faq" aria-label="Preguntas frecuentes">
+    <section id="faq" className="faq" aria-label="Preguntas frecuentes">
       <h2 className="faq-title">Preguntas frecuentes</h2>
       <div className="faq-grid">
         {faqs.map((faq) => {

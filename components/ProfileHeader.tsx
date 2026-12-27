@@ -27,7 +27,7 @@ const socials = [
     ),
   },
   {
-    href: "https://www.youtube.com/@ederkevinlaricoosco1235",
+    href: "https://www.youtube.com/@equisdev95",
     label: "YouTube",
     icon: (
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -49,7 +49,7 @@ export function ProfileHeader({ videoUrl }: Props) {
   }, []);
 
   return (
-    <header className={`profile ${videoUrl ? "profile--video" : ""}`}>
+    <header id="inicio" className={`profile ${videoUrl ? "profile--video" : ""}`}>
       {videoUrl && (
         <>
           <video

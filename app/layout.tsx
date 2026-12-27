@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Bungee, Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
-import { AdminLink } from "@/components/AdminLink";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -41,19 +40,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="app-header">
           <div className="header-inner">
             <nav className="main-nav">
-              <Link href="/" className="nav-link">
+              <Link href="/#inicio" className="nav-link">
                 Inicio
               </Link>
-              <Link href="/sobre-mi" className="nav-link">
-                Sobre mí
+              <Link href="/#videojuegos" className="nav-link">
+                Videojuegos
               </Link>
-              <Link href="/proyectos" className="nav-link">
-                Proyectos
+              <Link href="/#shorts" className="nav-link">
+                Shorts
               </Link>
-              <Link href="/blog" className="nav-link">
-                Blog
+              <Link href="/#blogs" className="nav-link">
+                Blogs
               </Link>
-              <AdminLink />
+              <Link href="/#faq" className="nav-link">
+                FAQ
+              </Link>
+              <Link href="/#contacto" className="nav-link">
+                Contacto
+              </Link>
             </nav>
           </div>
         </header>

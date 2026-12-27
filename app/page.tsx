@@ -5,6 +5,7 @@ import { FeaturedPosts } from "@/components/FeaturedPosts";
 import { Faq } from "@/components/Faq";
 import { ContactForm } from "@/components/ContactForm";
 import { FloatingCharacter } from "@/components/FloatingCharacter";
+import { ShortVideos } from "@/components/ShortVideos";
 import { listLocalGames, platformLabel, type Game } from "@/lib/games-data";
 import { siteSettings } from "@/lib/settings-data";
 
@@ -45,50 +46,56 @@ export default async function Home() {
   const games = listLocalGames();
 
   return (
-    <div className="container">
+    <>
       <ProfileHeader videoUrl={siteSettings.hero_video_url} />
 
-      <HeroBanner
-        title={siteSettings.hero_title}
-        subtitle={siteSettings.hero_subtitle}
-      />
+      <div className="container">
+        <HeroBanner
+          title={siteSettings.hero_title}
+          subtitle={siteSettings.hero_subtitle}
+        />
 
-      {games.length === 0 ? (
-        <p className="empty">Aún no hay juegos publicados. ¡Vuelve pronto para ver novedades!</p>
-      ) : (
-        <div className="games-grid">
-          {games.map((game, index) =>
-            game.url ? (
-              <a
-                key={game.id}
-                href={game.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="game-card"
-              >
-                <GameCardArt game={game} eager={index === 0} />
-              </a>
-            ) : (
-              <div
-                key={game.id}
-                className="game-card game-card-off"
-                aria-disabled="true"
-                title="Próximamente"
-              >
-                <GameCardArt game={game} eager={index === 0} />
-              </div>
-            )
-          )}
+        {games.length === 0 ? (
+          <p className="empty">Aún no hay juegos publicados. ¡Vuelve pronto para ver novedades!</p>
+        ) : (
+          <div className="games-grid">
+            {games.map((game, index) =>
+              game.url ? (
+                <a
+                  key={game.id}
+                  href={game.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="game-card"
+                >
+                  <GameCardArt game={game} eager={index === 0} />
+                </a>
+              ) : (
+                <div
+                  key={game.id}
+                  className="game-card game-card-off"
+                  aria-disabled="true"
+                  title="Próximamente"
+                >
+                  <GameCardArt game={game} eager={index === 0} />
+                </div>
+              )
+            )}
+          </div>
+        )}
+
+        <ShortVideos />
+
+        <div id="blogs">
+          <FeaturedPosts />
         </div>
-      )}
-
-      <FeaturedPosts />
 
 
-      <Faq />
-      <FloatingCharacter />
+        <Faq />
+        <FloatingCharacter />
 
-      <ContactForm />
-    </div>
+        <ContactForm />
+      </div>
+    </>
   );
 }
